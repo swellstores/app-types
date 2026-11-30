@@ -330,13 +330,14 @@ export interface SwellSettings {
   /**
    * Set by the platform in the settings of a channel app (`type: channel` in swell.json), read only:
    * the sales channel the merchant bound the installation to, keyed by its slug, with the channel's
-   * mode and display name. One entry in v1; empty or absent until the merchant binds the
-   * installation. The slug may differ from the one swell.json proposes (`tiktok2` for `tiktok`):
-   * pass this one in `$sales_channel: { channel: slug }`. A write of it is ignored. Absent in other
-   * apps' settings.
+   * mode and display name. One entry in v1; `{}` until the merchant binds the installation, and
+   * after it is uninstalled. `mode` is `null` while the merchant's new channel is being created; the
+   * channel carries no products until its first mode is set and `sales_channel.mode_updated` comes.
+   * The slug may differ from the one swell.json proposes (`tiktok2` for `tiktok`): pass this one in
+   * `$sales_channel: { channel: slug }`. A write of it is ignored. Absent in other apps' settings.
    */
   sales_channels?: {
-    [slug: string]: { mode: SwellSalesChannelMode; name: string };
+    [slug: string]: { mode: SwellSalesChannelMode | null; name: string };
   };
   [key: string]: any;
 }

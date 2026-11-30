@@ -314,9 +314,10 @@ export interface SwellData {
   $action?: SwellActionContext;
   /**
    * Set for the functions of a channel app (`type: channel` in swell.json) on product events:
-   * whether the app's sales channel carries the product now, that is, it is active and in the
-   * channel by the channel's mode. `false` on `product.deleted`, and while the merchant hasn't
-   * chosen the mode. Absent for other apps' functions.
+   * whether the one sales channel the installation is bound to carries the product now, that is,
+   * it is active and in the channel by the channel's mode and selection. The selection is shared
+   * by every app bound to that channel. `false` on `product.deleted`, and while the merchant hasn't
+   * bound the installation to a channel. Absent for other apps' functions.
    */
   $in_channel?: boolean;
   [key: string]: any;

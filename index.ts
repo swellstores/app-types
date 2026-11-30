@@ -323,15 +323,37 @@ export interface SwellData {
   [key: string]: any;
 }
 
+/** The mode of a sales channel: `"all"` carries every active product not left out, `"selected"` only the products added */
+export type SwellSalesChannelMode = "all" | "selected";
+
 export interface SwellSettings {
   /**
    * Set by the platform in the settings of a channel app (`type: channel` in swell.json), read only:
-   * the mode of its sales channel, which the merchant chooses. `"all"` carries every active product
-   * the merchant hasn't left out, `"selected"` only the products the merchant adds, `null` none
-   * until the merchant chooses. A write of it is ignored. Absent in other apps' settings.
+   * the sales channel the merchant bound the installation to, keyed by its slug, with the channel's
+   * mode and display name. One entry in v1; empty or absent until the merchant binds the
+   * installation. The slug may differ from the one swell.json proposes (`tiktok2` for `tiktok`):
+   * pass this one in `$sales_channel: { channel: slug }`. A write of it is ignored. Absent in other
+   * apps' settings.
    */
-  sales_channel?: { mode: "all" | "selected" | null };
+  sales_channels?: {
+    [slug: string]: { mode: SwellSalesChannelMode; name: string };
+  };
   [key: string]: any;
+}
+
+/**
+ * `req.data` of `sales_channel.mode_updated`, which a channel app's functions get when the channel
+ * it is bound to needs a full sync: the merchant chose or switched the channel's mode or reset its
+ * selection, or the installation joined the channel or was turned back on. A reset, a join and a
+ * resume send equal modes. Delivery may repeat: reconcile the whole catalog on every delivery.
+ */
+export interface SwellSalesChannelModeUpdated {
+  /** the slug of the channel the installation is bound to */
+  channel: string;
+  /** the channel's mode now */
+  mode: SwellSalesChannelMode;
+  /** the mode before; `null` when the merchant chose the first mode of a new channel */
+  previous_mode: SwellSalesChannelMode | null;
 }
 
 /**

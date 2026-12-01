@@ -312,11 +312,49 @@ type SwellRequestMethod = "get" | "put" | "post" | "delete";
 interface SwellData {
   /** set when an admin user runs an app action (`action` functions) */
   $action?: SwellActionContext;
+  /**
+   * Set for the functions of a channel app (`type: channel` in swell.json) on product events:
+   * whether the one sales channel the installation is bound to carries the product now, that is,
+   * it is active and in the channel by the channel's mode and selection. The selection is shared
+   * by every app bound to that channel. `false` on `product.deleted`, and while the merchant hasn't
+   * bound the installation to a channel. Absent for other apps' functions.
+   */
+  $in_channel?: boolean;
   [key: string]: any;
 }
 
+/** The mode of a sales channel: `"all"` carries every active product not left out, `"selected"` only the products added */
+type SwellSalesChannelMode = "all" | "selected";
+
 interface SwellSettings {
+  /**
+   * Set by the platform in the settings of a channel app (`type: channel` in swell.json), read only:
+   * the sales channel the merchant bound the installation to, keyed by its slug, with the channel's
+   * mode and display name. One entry in v1; `{}` until the merchant binds the installation, and
+   * after it is uninstalled. `mode` is `null` while the merchant's new channel is being created; the
+   * channel carries no products until its first mode is set and `sales_channel.mode_updated` comes.
+   * The slug may differ from the one swell.json proposes (`tiktok2` for `tiktok`): pass this one in
+   * `$sales_channel: { channel: slug }`. A write of it is ignored. Absent in other apps' settings.
+   */
+  sales_channels?: {
+    [slug: string]: { mode: SwellSalesChannelMode | null; name: string };
+  };
   [key: string]: any;
+}
+
+/**
+ * `req.data` of `sales_channel.mode_updated`, which a channel app's functions get when the channel
+ * it is bound to needs a full sync: the merchant chose or switched the channel's mode or reset its
+ * selection, or the installation joined the channel or was turned back on. A reset, a join and a
+ * resume send equal modes. Delivery may repeat: reconcile the whole catalog on every delivery.
+ */
+interface SwellSalesChannelModeUpdated {
+  /** the slug of the channel the installation is bound to */
+  channel: string;
+  /** the channel's mode now */
+  mode: SwellSalesChannelMode;
+  /** the mode before; `null` when the merchant chose the first mode of a new channel */
+  previous_mode: SwellSalesChannelMode | null;
 }
 
 /**

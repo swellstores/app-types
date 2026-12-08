@@ -43,6 +43,10 @@ export default async function (request: SwellRequest) {
 }
 ```
 
+### Checkout and payment component context
+
+`SwellCheckoutContext` is the `context` of an app component in a checkout place: the place's `target`, the cart's public fields (`SwellCheckoutCart`, with `SwellCheckoutCartItem` and `SwellCheckoutAddress`), the open `step`, and the `item`, delivery `method` or `order` the place shows (`SwellCheckoutOrder`). `SwellPaymentContext` is the `context` of a payment method's component, with the selected method as `SwellPaymentMethodInfo`. Its `submit` and `redirect` handlers receive `SwellPaymentSubmitData` and `SwellPaymentRedirectData` and return `SwellPaymentSubmitResult`. `@swell/apps-sdk/components` re-exports them under the names `CheckoutContext`, `CheckoutCart`, `CheckoutCartItem`, `CheckoutOrder`, `PaymentContext`, `PaymentMethodInfo`, `PaymentSubmitData`, `PaymentRedirectData` and `PaymentSubmitResult`.
+
 ## Editing
 
 `index.d.ts` is the source of the types. `index.ts`, the importable form, is generated from it by `npm run build`, which also runs when the package is packed or published. `npm run check` fails when `index.ts` differs from what the build writes.

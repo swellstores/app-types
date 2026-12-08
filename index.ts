@@ -110,6 +110,10 @@ export interface SwellContext {
   storefrontId?: string;
   /** Where the calling component runs; 'admin' for admin content fields */
   surface?: "admin" | "checkout" | "storefront";
+  /** On a checkout call: the cart the shopper's checkout addresses */
+  cartId?: string;
+  /** On a checkout call: the signed-in shopper's account, unset for a guest */
+  accountId?: string;
 }
 
 /** Event metadata attached to `req.data` for model triggers */
@@ -606,3 +610,162 @@ export type SwellHandler = (
   req: SwellRequest,
   context?: any,
 ) => SwellHandlerResult | Promise<SwellHandlerResult>;
+
+export interface SwellPaymentMethodInfo {
+  readonly id: string;
+  readonly name?: string;
+  readonly mode?: string;
+}
+
+/** The `context` of a payment method's component, in `checkout.payment.methods`. */
+export interface SwellPaymentContext<TCart extends object = Record<string, unknown>> {
+  /** The place the component stands in. */
+  readonly target: string;
+  readonly cart: TCart & {
+    readonly account_id?: string;
+    readonly currency?: string;
+    readonly capture_total?: number;
+  };
+  readonly method?: SwellPaymentMethodInfo;
+}
+
+export interface SwellPaymentSubmitData {
+  readonly billing: Record<string, unknown>;
+}
+
+export interface SwellPaymentRedirectData {
+  readonly params: Record<string, string>;
+}
+
+/** What a payment component's `submit` and `redirect` handlers return: merged into the cart's billing. */
+export interface SwellPaymentSubmitResult {
+  readonly billing: Record<string, unknown>;
+}
+
+/** The `context` of a component in a checkout place. The app's own fields reach it as `value`, not here. */
+export interface SwellCheckoutContext {
+  /** The place the merchant put the component in, e.g. `checkout.summary.totals.before`. */
+  readonly target: string;
+  readonly cart: SwellCheckoutCart;
+  readonly step: "contact" | "delivery" | "payment" | "confirmation";
+  /** The cart item, in `checkout.summary.items`. */
+  readonly item?: SwellCheckoutCartItem;
+  /** The app's own delivery option, in `checkout.delivery.methods`. */
+  readonly method?: { readonly id: string; readonly name?: string };
+  /** The placed order, on the confirmation page. */
+  readonly order?: SwellCheckoutOrder;
+}
+
+export interface SwellCheckoutAddress {
+  readonly first_name?: string;
+  readonly last_name?: string;
+  readonly name?: string;
+  readonly company?: string;
+  readonly address1?: string;
+  readonly address2?: string;
+  readonly city?: string;
+  readonly state?: string;
+  readonly zip?: string;
+  readonly country?: string;
+  readonly phone?: string;
+}
+
+/** The cart's public fields, as storefronts read them. Amounts are in the cart's `currency`. */
+export interface SwellCheckoutCart {
+  readonly currency: string;
+  readonly items: readonly SwellCheckoutCartItem[];
+  readonly item_quantity?: number;
+  readonly sub_total?: number;
+  readonly discount_total?: number;
+  readonly shipment_price?: number;
+  readonly shipment_discount?: number;
+  readonly shipment_total?: number;
+  readonly tax_total?: number;
+  readonly tax_included_total?: number;
+  readonly giftcard_total?: number;
+  readonly account_credit_amount?: number;
+  readonly grand_total: number;
+  /** What the payment captures: the grand total less gift cards and account credit. */
+  readonly capture_total?: number;
+  readonly coupon_code?: string | null;
+  readonly discounts?: readonly {
+    readonly type?: string;
+    readonly source_id?: string;
+    readonly amount?: number;
+  }[];
+  readonly giftcards?:
+    | readonly { readonly last4?: string; readonly amount?: number }[]
+    | null;
+  /** The cart has items to ship. */
+  readonly shipment_delivery?: boolean;
+  /** The delivery options offered for the shipping address. */
+  readonly shipment_rating?: {
+    readonly services?: readonly {
+      readonly id: string;
+      readonly name: string;
+      readonly price: number;
+      readonly description?: string;
+      readonly pickup?: boolean;
+    }[];
+  } | null;
+  /** The address and the chosen delivery option. */
+  readonly shipping?: SwellCheckoutAddress & {
+    readonly service?: string;
+    readonly service_name?: string;
+    readonly price?: number;
+    readonly pickup?: boolean;
+  };
+  readonly billing?: SwellCheckoutAddress & { readonly method?: string };
+  /** The signed-in shopper. */
+  readonly account?: {
+    readonly email?: string;
+    readonly first_name?: string;
+    readonly last_name?: string;
+    readonly name?: string;
+    readonly phone?: string;
+  } | null;
+}
+
+export interface SwellCheckoutCartItem {
+  /** Names the item in cart actions such as `cart.updateItem(id, item)`. */
+  readonly id: string;
+  readonly product_id: string;
+  readonly variant_id?: string;
+  readonly quantity: number;
+  readonly price: number;
+  readonly price_total: number;
+  readonly discount_total?: number;
+  readonly product?: {
+    readonly name?: string;
+    readonly images?: readonly { readonly file?: { readonly url?: string } }[];
+  };
+  readonly variant?: {
+    readonly name?: string;
+    readonly images?: readonly { readonly file?: { readonly url?: string } }[];
+  };
+  readonly options?: readonly { readonly name?: string; readonly value?: string }[];
+  /** A subscription item's plan. */
+  readonly purchase_option?: {
+    readonly type?: string;
+    readonly plan_description?: string;
+  };
+}
+
+/** The order's fields the confirmation page shows. */
+export interface SwellCheckoutOrder {
+  readonly number?: string;
+  readonly status?: string;
+  readonly currency?: string;
+  readonly items?: readonly SwellCheckoutCartItem[];
+  readonly sub_total?: number;
+  readonly discount_total?: number;
+  readonly shipment_total?: number;
+  readonly tax_total?: number;
+  readonly grand_total?: number;
+  readonly shipping?: SwellCheckoutCart["shipping"];
+  readonly billing?: SwellCheckoutAddress & {
+    readonly method?: string;
+    readonly card?: { readonly brand?: string; readonly last4?: string };
+  };
+  readonly account?: SwellCheckoutCart["account"];
+}

@@ -627,6 +627,8 @@ interface SwellPaymentContext<TCart extends object = Record<string, unknown>> {
     readonly capture_total?: number;
   };
   readonly method?: SwellPaymentMethodInfo;
+  /** True in the checkout editor's preview: the cart is a demo, there is no component token, and the component shows sample data instead of calling its backend for the shopper's data. */
+  readonly preview?: boolean;
 }
 
 interface SwellPaymentSubmitData {
@@ -654,6 +656,8 @@ interface SwellCheckoutContext {
   readonly method?: { readonly id: string; readonly name?: string };
   /** The placed order, on the confirmation page. */
   readonly order?: SwellCheckoutOrder;
+  /** True in the checkout editor's preview: the cart is a demo, there is no component token, and the component shows sample data instead of calling its backend for the shopper's data. */
+  readonly preview?: boolean;
 }
 
 interface SwellCheckoutAddress {

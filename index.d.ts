@@ -824,6 +824,9 @@ interface SwellCheckoutCartMethods {
 /** What a component the merchant placed in the checkout gets on top of the props of every component. */
 interface SwellCheckoutComponentProps {
   readonly context: SwellCheckoutContext;
-  /** Changes the cart. Missing on the order page, whose cart is the placed order. */
+  /**
+   * Changes the cart on the checkout steps. Missing on the order page, whose cart is the placed order, and for a
+   * component inside a delivery option or a payment method.
+   */
   readonly cart?: SwellCheckoutCartMethods;
 }

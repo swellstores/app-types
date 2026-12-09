@@ -650,7 +650,7 @@ export interface SwellCheckoutContext {
   readonly target: string;
   readonly cart: SwellCheckoutCart;
   readonly step: "contact" | "delivery" | "payment" | "confirmation";
-  /** The cart item, in `checkout.summary.items`. */
+  /** The cart item in `checkout.summary.items`, the order item in `checkout.confirmation.items`. */
   readonly item?: SwellCheckoutCartItem;
   /** The app's own delivery option, in `checkout.delivery.methods`. */
   readonly method?: { readonly id: string; readonly name?: string };

@@ -47,6 +47,10 @@ export default async function (request: SwellRequest) {
 
 `SwellCheckoutContext` is the `context` of an app component in a checkout place: the place's `target`, the cart's public fields (`SwellCheckoutCart`, with `SwellCheckoutCartItem` and `SwellCheckoutAddress`), the open `step`, and the `item`, delivery `method` or `order` the place shows (`SwellCheckoutOrder`). `SwellPaymentContext` is the `context` of a payment method's component, with the selected method as `SwellPaymentMethodInfo`. Its `submit` and `redirect` handlers receive `SwellPaymentSubmitData` and `SwellPaymentRedirectData` and return `SwellPaymentSubmitResult`. `@swell/apps-sdk/components` re-exports them under the names `CheckoutContext`, `CheckoutCart`, `CheckoutCartItem`, `CheckoutOrder`, `PaymentContext`, `PaymentMethodInfo`, `PaymentSubmitData`, `PaymentRedirectData` and `PaymentSubmitResult`.
 
+### Checkout component props
+
+`SwellCheckoutComponentProps` is what a component the merchant placed in the checkout gets on top of the props of every component: its `SwellCheckoutContext`, and `cart`, the methods that change the cart (`SwellCheckoutCartMethods`). They are named and shaped as in swell-js: `addItem(item)`, `updateItem(id, item)`, `removeItem(id)`, `setItems(items)`, `applyCoupon(code)`, `removeCoupon()`, `applyGiftcard(code)` and `removeGiftcard(id)`, an item being a `SwellCheckoutCartItemInput`. Each resolves with the new `SwellCheckoutCart` once the checkout shows it, and rejects with the server's message. `cart` is missing on the order page. `@swell/apps-sdk/components` re-exports the types as `CheckoutCartMethods` and `CheckoutCartItemInput`, with `CheckoutComponentProps` for the whole props.
+
 ## Editing
 
 `index.d.ts` is the source of the types. `index.ts`, the importable form, is generated from it by `npm run build`, which also runs when the package is packed or published. `npm run check` fails when `index.ts` differs from what the build writes.

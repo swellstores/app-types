@@ -698,7 +698,12 @@ interface SwellCheckoutCart {
     readonly amount?: number;
   }[];
   readonly giftcards?:
-    | readonly { readonly last4?: string; readonly amount?: number }[]
+    | readonly {
+        /** Names the gift card in `cart.removeGiftcard(id)`. */
+        readonly id: string;
+        readonly last4?: string;
+        readonly amount?: number;
+      }[]
     | null;
   /** The cart has items to ship. */
   readonly shipment_delivery?: boolean;
@@ -772,4 +777,53 @@ interface SwellCheckoutOrder {
     readonly card?: { readonly brand?: string; readonly last4?: string };
   };
   readonly account?: SwellCheckoutCart["account"];
+}
+
+/** A cart item as the cart methods take it, named by product, variant and options. The server sets its price. */
+interface SwellCheckoutCartItemInput {
+  /** The cart item it keeps, in `setItems`; a new item has none. */
+  readonly id?: string;
+  readonly product_id?: string;
+  readonly variant_id?: string;
+  readonly options?: readonly {
+    readonly id?: string;
+    readonly name?: string;
+    readonly value?: string;
+  }[];
+  readonly quantity?: number;
+  readonly metadata?: Record<string, unknown>;
+}
+
+/**
+ * The methods that change the cart, named and shaped as in swell-js. The checkout runs each as the shopper's own change:
+ * one at a time with its other cart writes, once a payment in progress ends, under the same rules (prices, stock,
+ * limits, coupon rules). Each resolves once the checkout shows the new cart and every component has it in
+ * `context.cart`, with that cart. A refusal, such as an item out of stock or a coupon that does not apply, rejects with
+ * the server's message, which the checkout leaves to the component to show; so does a cart whose order is placed.
+ */
+interface SwellCheckoutCartMethods {
+  addItem(item: SwellCheckoutCartItemInput): Promise<SwellCheckoutCart>;
+  /** Changes the cart item `id`, such as its quantity or options. */
+  updateItem(
+    id: string,
+    item: SwellCheckoutCartItemInput,
+  ): Promise<SwellCheckoutCart>;
+  removeItem(id: string): Promise<SwellCheckoutCart>;
+  /** Makes `items` the cart's items: one with an `id` keeps that cart item, one without is new, and the rest go. */
+  setItems(
+    items: readonly SwellCheckoutCartItemInput[],
+  ): Promise<SwellCheckoutCart>;
+  /** Applies a code: a gift card's, else a coupon's. */
+  applyCoupon(code: string): Promise<SwellCheckoutCart>;
+  removeCoupon(): Promise<SwellCheckoutCart>;
+  applyGiftcard(code: string): Promise<SwellCheckoutCart>;
+  /** Removes the gift card `id` of `cart.giftcards`. */
+  removeGiftcard(id: string): Promise<SwellCheckoutCart>;
+}
+
+/** What a component the merchant placed in the checkout gets on top of the props of every component. */
+interface SwellCheckoutComponentProps {
+  readonly context: SwellCheckoutContext;
+  /** Changes the cart. Missing on the order page, whose cart is the placed order. */
+  readonly cart?: SwellCheckoutCartMethods;
 }

@@ -112,7 +112,7 @@ export interface SwellContext {
   surface?: "admin" | "checkout" | "storefront";
   /** On a checkout call: the cart the shopper's checkout addresses */
   cartId?: string;
-  /** On a checkout call: the signed-in shopper's account, unset for a guest */
+  /** On a storefront or checkout call: the signed-in shopper's account, unset for a guest */
   accountId?: string;
 }
 

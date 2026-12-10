@@ -799,7 +799,8 @@ interface SwellCheckoutCartItemInput {
  * one at a time with its other cart writes, once a payment in progress ends, under the same rules (prices, stock,
  * limits, coupon rules). Each resolves once the checkout shows the new cart and every component has it in
  * `context.cart`, with that cart. A refusal, such as an item out of stock or a coupon that does not apply, rejects with
- * the server's message, which the checkout leaves to the component to show; so does a cart whose order is placed.
+ * the server's message, which the checkout leaves to the component to show; so does a cart whose order is placed. A
+ * payment method's own component that calls one while its payment runs is refused at once.
  */
 interface SwellCheckoutCartMethods {
   addItem(item: SwellCheckoutCartItemInput): Promise<SwellCheckoutCart>;
@@ -821,12 +822,12 @@ interface SwellCheckoutCartMethods {
   removeGiftcard(id: string): Promise<SwellCheckoutCart>;
 }
 
-/** What a component the merchant placed in the checkout gets on top of the props of every component. */
+/**
+ * What a component the merchant placed in the checkout, or a shipping extension's component inside its delivery option,
+ * gets on top of the props of every component.
+ */
 interface SwellCheckoutComponentProps {
   readonly context: SwellCheckoutContext;
-  /**
-   * Changes the cart on the checkout steps. Missing on the order page, whose cart is the placed order, and for a
-   * component inside a delivery option or a payment method.
-   */
+  /** Changes the cart on the checkout steps. Missing on the order page, whose cart is the placed order. */
   readonly cart?: SwellCheckoutCartMethods;
 }

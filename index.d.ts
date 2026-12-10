@@ -110,6 +110,10 @@ interface SwellContext {
   storefrontId?: string;
   /** Where the calling component runs; 'admin' for admin content fields */
   surface?: "admin" | "checkout" | "storefront";
+  /** On a checkout call: the cart the shopper's checkout addresses */
+  cartId?: string;
+  /** On a storefront or checkout call: the signed-in shopper's account, unset for a guest */
+  accountId?: string;
 }
 
 /** Event metadata attached to `req.data` for model triggers */
@@ -606,3 +610,223 @@ type SwellHandler = (
   req: SwellRequest,
   context?: any,
 ) => SwellHandlerResult | Promise<SwellHandlerResult>;
+
+interface SwellPaymentMethodInfo {
+  readonly id: string;
+  readonly name?: string;
+  readonly mode?: string;
+}
+
+/** The `context` of a payment method's component, in `checkout.payment.methods`. */
+interface SwellPaymentContext<TCart extends object = Record<string, unknown>> {
+  /** The place the component stands in. */
+  readonly target: string;
+  readonly cart: TCart & {
+    readonly account_id?: string;
+    readonly currency?: string;
+    readonly capture_total?: number;
+  };
+  readonly method?: SwellPaymentMethodInfo;
+  /** True in the checkout editor's preview: the cart is a demo, there is no component token, and the component shows sample data instead of calling its backend for the shopper's data. */
+  readonly preview?: boolean;
+}
+
+interface SwellPaymentSubmitData {
+  readonly billing: Record<string, unknown>;
+}
+
+interface SwellPaymentRedirectData {
+  readonly params: Record<string, string>;
+}
+
+/** What a payment component's `submit` and `redirect` handlers return: merged into the cart's billing. */
+interface SwellPaymentSubmitResult {
+  readonly billing: Record<string, unknown>;
+}
+
+/** The `context` of a component in a checkout place. The app's own fields reach it as `value`, not here. */
+interface SwellCheckoutContext {
+  /** The place the merchant put the component in, e.g. `checkout.summary.totals.before`. */
+  readonly target: string;
+  readonly cart: SwellCheckoutCart;
+  readonly step: "contact" | "delivery" | "payment" | "confirmation";
+  /** The cart item in `checkout.summary.items`, the order item in `checkout.confirmation.items`. */
+  readonly item?: SwellCheckoutCartItem;
+  /** The app's own delivery option, in `checkout.delivery.methods`. */
+  readonly method?: { readonly id: string; readonly name?: string };
+  /** The placed order, on the confirmation page. */
+  readonly order?: SwellCheckoutOrder;
+  /** True in the checkout editor's preview: the cart is a demo, there is no component token, and the component shows sample data instead of calling its backend for the shopper's data. */
+  readonly preview?: boolean;
+}
+
+interface SwellCheckoutAddress {
+  readonly first_name?: string;
+  readonly last_name?: string;
+  readonly name?: string;
+  readonly company?: string;
+  readonly address1?: string;
+  readonly address2?: string;
+  readonly city?: string;
+  readonly state?: string;
+  readonly zip?: string;
+  readonly country?: string;
+  readonly phone?: string;
+}
+
+/** The cart's public fields, as storefronts read them. Amounts are in the cart's `currency`. */
+interface SwellCheckoutCart {
+  readonly currency: string;
+  readonly items: readonly SwellCheckoutCartItem[];
+  readonly item_quantity?: number;
+  readonly sub_total?: number;
+  readonly discount_total?: number;
+  readonly shipment_price?: number;
+  readonly shipment_discount?: number;
+  readonly shipment_total?: number;
+  readonly tax_total?: number;
+  readonly tax_included_total?: number;
+  readonly giftcard_total?: number;
+  readonly account_credit_amount?: number;
+  readonly grand_total: number;
+  /** What the payment captures: the grand total less gift cards and account credit. */
+  readonly capture_total?: number;
+  readonly coupon_code?: string | null;
+  readonly discounts?: readonly {
+    readonly type?: string;
+    readonly source_id?: string;
+    readonly amount?: number;
+  }[];
+  readonly giftcards?:
+    | readonly {
+        /** Names the gift card in `cart.removeGiftcard(id)`. */
+        readonly id: string;
+        readonly last4?: string;
+        readonly amount?: number;
+      }[]
+    | null;
+  /** The cart has items to ship. */
+  readonly shipment_delivery?: boolean;
+  /** The delivery options offered for the shipping address. */
+  readonly shipment_rating?: {
+    readonly services?: readonly {
+      readonly id: string;
+      readonly name: string;
+      readonly price: number;
+      readonly description?: string;
+      readonly pickup?: boolean;
+    }[];
+  } | null;
+  /** The address and the chosen delivery option. */
+  readonly shipping?: SwellCheckoutAddress & {
+    readonly service?: string;
+    readonly service_name?: string;
+    readonly price?: number;
+    readonly pickup?: boolean;
+  };
+  readonly billing?: SwellCheckoutAddress & { readonly method?: string };
+  /** The signed-in shopper. */
+  readonly account?: {
+    readonly email?: string;
+    readonly first_name?: string;
+    readonly last_name?: string;
+    readonly name?: string;
+    readonly phone?: string;
+  } | null;
+}
+
+interface SwellCheckoutCartItem {
+  /** Names the item in cart actions such as `cart.updateItem(id, item)`. */
+  readonly id: string;
+  readonly product_id: string;
+  readonly variant_id?: string;
+  readonly quantity: number;
+  readonly price: number;
+  readonly price_total: number;
+  readonly discount_total?: number;
+  readonly product?: {
+    readonly name?: string;
+    readonly images?: readonly { readonly file?: { readonly url?: string } }[];
+  };
+  readonly variant?: {
+    readonly name?: string;
+    readonly images?: readonly { readonly file?: { readonly url?: string } }[];
+  };
+  readonly options?: readonly { readonly name?: string; readonly value?: string }[];
+  /** A subscription item's plan. */
+  readonly purchase_option?: {
+    readonly type?: string;
+    readonly plan_description?: string;
+  };
+}
+
+/** The order's fields the confirmation page shows. */
+interface SwellCheckoutOrder {
+  readonly number?: string;
+  readonly status?: string;
+  readonly currency?: string;
+  readonly items?: readonly SwellCheckoutCartItem[];
+  readonly sub_total?: number;
+  readonly discount_total?: number;
+  readonly shipment_total?: number;
+  readonly tax_total?: number;
+  readonly grand_total?: number;
+  readonly shipping?: SwellCheckoutCart["shipping"];
+  readonly billing?: SwellCheckoutAddress & {
+    readonly method?: string;
+    readonly card?: { readonly brand?: string; readonly last4?: string };
+  };
+  readonly account?: SwellCheckoutCart["account"];
+}
+
+/** A cart item as the cart methods take it, named by product, variant and options. The server sets its price. */
+interface SwellCheckoutCartItemInput {
+  /** The cart item it keeps, in `setItems`; a new item has none. */
+  readonly id?: string;
+  readonly product_id?: string;
+  readonly variant_id?: string;
+  readonly options?: readonly {
+    readonly id?: string;
+    readonly name?: string;
+    readonly value?: string;
+  }[];
+  readonly quantity?: number;
+  readonly metadata?: Record<string, unknown>;
+}
+
+/**
+ * The methods that change the cart, named and shaped as in swell-js. The checkout runs each as the shopper's own change:
+ * one at a time with its other cart writes, once a payment in progress ends, under the same rules (prices, stock,
+ * limits, coupon rules). Each resolves once the checkout shows the new cart and every component has it in
+ * `context.cart`, with that cart. A refusal, such as an item out of stock or a coupon that does not apply, rejects with
+ * the server's message, which the checkout leaves to the component to show; so does a cart whose order is placed.
+ */
+interface SwellCheckoutCartMethods {
+  addItem(item: SwellCheckoutCartItemInput): Promise<SwellCheckoutCart>;
+  /** Changes the cart item `id`, such as its quantity or options. */
+  updateItem(
+    id: string,
+    item: SwellCheckoutCartItemInput,
+  ): Promise<SwellCheckoutCart>;
+  removeItem(id: string): Promise<SwellCheckoutCart>;
+  /** Makes `items` the cart's items: one with an `id` keeps that cart item, one without is new, and the rest go. */
+  setItems(
+    items: readonly SwellCheckoutCartItemInput[],
+  ): Promise<SwellCheckoutCart>;
+  /** Applies a code: a gift card's, else a coupon's. */
+  applyCoupon(code: string): Promise<SwellCheckoutCart>;
+  removeCoupon(): Promise<SwellCheckoutCart>;
+  applyGiftcard(code: string): Promise<SwellCheckoutCart>;
+  /** Removes the gift card `id` of `cart.giftcards`. */
+  removeGiftcard(id: string): Promise<SwellCheckoutCart>;
+}
+
+/** What a component the merchant placed in the checkout gets on top of the props of every component. */
+interface SwellCheckoutComponentProps {
+  readonly context: SwellCheckoutContext;
+  /**
+   * Changes the cart on the checkout steps. Missing on the order page, whose cart is the placed order, and for a
+   * component inside a delivery option or a payment method.
+   */
+  readonly cart?: SwellCheckoutCartMethods;
+}

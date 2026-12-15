@@ -627,6 +627,8 @@ export interface SwellPaymentContext<TCart extends object = Record<string, unkno
     readonly capture_total?: number;
   };
   readonly method?: SwellPaymentMethodInfo;
+  /** The hostname (no scheme, no port) of the page that shows the component; for a checkout on a custom domain, that domain. */
+  readonly domain: string;
 }
 
 export interface SwellPaymentSubmitData {
@@ -654,6 +656,8 @@ export interface SwellCheckoutContext {
   readonly method?: { readonly id: string; readonly name?: string };
   /** The placed order, on the confirmation page. */
   readonly order?: SwellCheckoutOrder;
+  /** The hostname (no scheme, no port) of the page that shows the component; for a checkout on a custom domain, that domain. */
+  readonly domain: string;
 }
 
 export interface SwellCheckoutAddress {

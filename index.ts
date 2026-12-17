@@ -114,6 +114,10 @@ export interface SwellContext {
   cartId?: string;
   /** On a storefront or checkout call: the signed-in shopper's account, unset for a guest */
   accountId?: string;
+  /** On a checkout call: the host of the checkout page the component runs on, `host[:port]`, lowercase; unset when Swell can't confirm the store is served on it */
+  checkoutHost?: string;
+  /** The host of the app's own address the component's call came through, `host[:port]`, lowercase */
+  appHost?: string;
 }
 
 /** Event metadata attached to `req.data` for model triggers */
@@ -617,9 +621,12 @@ export interface SwellPaymentMethodInfo {
   readonly mode?: string;
 }
 
-/** The `context` of a payment method's component, in `checkout.payment.methods`. */
+/** The `context` of a payment method's component, in `checkout.payment.methods` or `checkout.payment.button`. */
 export interface SwellPaymentContext<TCart extends object = Record<string, unknown>> {
-  /** The place the component stands in. */
+  /**
+   * The place the component stands in: `checkout.payment.methods`, inside the method's option, or
+   * `checkout.payment.button`, in place of the checkout's Pay button while the method is chosen.
+   */
   readonly target: string;
   readonly cart: TCart & {
     readonly account_id?: string;
@@ -629,6 +636,8 @@ export interface SwellPaymentContext<TCart extends object = Record<string, unkno
   readonly method?: SwellPaymentMethodInfo;
   /** The hostname (no scheme, no port) of the page that shows the component; for a checkout on a custom domain, that domain. */
   readonly domain: string;
+  /** In `checkout.payment.button`: the text of the checkout's Pay button, such as "Pay $25.00", in the shopper's language. */
+  readonly label?: string;
 }
 
 export interface SwellPaymentSubmitData {
@@ -820,6 +829,33 @@ export interface SwellCheckoutCartMethods {
   applyGiftcard(code: string): Promise<SwellCheckoutCart>;
   /** Removes the gift card `id` of `cart.giftcards`. */
   removeGiftcard(id: string): Promise<SwellCheckoutCart>;
+}
+
+/** The cart methods of a payment method's component: those of every checkout component, and `submitOrder`. */
+export interface SwellPaymentCartMethods extends SwellCheckoutCartMethods {
+  /**
+   * Places the order as the checkout's Pay button does, with `billing` merged into the cart's billing, as a `submit`
+   * handler's result is: the checkout checks its form, saves the cart, recalculates it and places the order. Resolves
+   * with the placed order, as swell-js's `cart.submitOrder()` does. Rejects with the checkout's message, such as a
+   * field error, an unfinished step or a total that changed since the component last rendered, or with the order's
+   * error. Only the chosen method's component in `checkout.payment.button` gets it, and one call runs at a time.
+   */
+  submitOrder?(data?: {
+    readonly billing?: Record<string, unknown>;
+  }): Promise<SwellCheckoutOrder>;
+}
+
+/** The checkout methods of a payment method's component. */
+export interface SwellPaymentCheckoutMethods {
+  /**
+   * Checks, as the checkout's Pay button does first, whether the checkout could place the order now, without the
+   * server: call it in the button's click handler before the provider's window opens. Resolves with true, or with false
+   * once the checkout showed the shopper what to fix, as a press of Pay shows it: the field errors, the step's message,
+   * or an unfinished earlier step, which opens. False while an order is being placed. The server's checks still run in
+   * `cart.submitOrder`. Rejects when the method is no longer the chosen one. Only the chosen method's component in
+   * `checkout.payment.button` gets it.
+   */
+  validate?(): Promise<boolean>;
 }
 
 /**

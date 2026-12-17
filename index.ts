@@ -114,6 +114,10 @@ export interface SwellContext {
   cartId?: string;
   /** On a storefront or checkout call: the signed-in shopper's account, unset for a guest */
   accountId?: string;
+  /** On a checkout call: the host of the checkout page the component runs on, `host[:port]`, lowercase; unset when Swell can't confirm the store is served on it */
+  checkoutHost?: string;
+  /** The host of the app's own address the component's call came through, `host[:port]`, lowercase */
+  appHost?: string;
 }
 
 /** Event metadata attached to `req.data` for model triggers */

@@ -841,6 +841,19 @@ interface SwellPaymentCartMethods extends SwellCheckoutCartMethods {
   }): Promise<SwellCheckoutOrder>;
 }
 
+/** The checkout methods of a payment method's component. */
+interface SwellPaymentCheckoutMethods {
+  /**
+   * Checks, as the checkout's Pay button does first, whether the checkout could place the order now, without the
+   * server: call it in the button's click handler before the provider's window opens. Resolves with true, or with false
+   * once the checkout showed the shopper what to fix, as a press of Pay shows it: the field errors, the step's message,
+   * or an unfinished earlier step, which opens. False while an order is being placed. The server's checks still run in
+   * `cart.submitOrder`. Rejects when the method is no longer the chosen one. Only the chosen method's component in
+   * `checkout.payment.button` gets it.
+   */
+  validate?(): Promise<boolean>;
+}
+
 /**
  * What a component the merchant placed in the checkout, or a shipping extension's component inside its delivery option,
  * gets on top of the props of every component.

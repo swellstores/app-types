@@ -705,6 +705,10 @@ export interface SwellCheckoutCart {
     readonly type?: string;
     readonly source_id?: string;
     readonly amount?: number;
+    /** The label the shopper sees, set by a discount app. */
+    readonly name?: string;
+    /** A discount on shipping, set by a discount app. */
+    readonly shipping?: boolean;
   }[];
   readonly giftcards?:
     | readonly {

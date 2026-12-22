@@ -1,5 +1,5 @@
 /**
- * Trigger configuration. Regular functions specify exactly one of route, model, cron, or action.
+ * Trigger configuration. Regular functions specify exactly one of route, model, cron, action, or launch.
  * Workflows use `kind: "workflow"` with a class entrypoint instead.
  */
 export type SwellConfig = SwellFunctionConfig | SwellWorkflowConfig;
@@ -56,6 +56,14 @@ export interface SwellFunctionConfig {
    * Set `action: true`; the object form is for options the trigger may get later.
    */
   action?: true | Record<string, never>;
+  /**
+   * Run by Swell's launch runner at each step of a scheduled launch that changes what this app owns (a storefront app's design).
+   * Receives `req.data` `{ phase, launch_id, item_id, ... }` with `phase` one of `prepare`, `check`, `stage`, `status`, `pin_live`, `done`, `release`;
+   * each phase must be idempotent per launch, item and phase, answer JSON within about 8 s, and leave longer work to the next `status` call.
+   * First-party storefront apps only, one per app; `$call` and the storefront function gateway refuse launch functions.
+   * Set `launch: true`.
+   */
+  launch?: true;
   /** ms; 1000–10000 (default 10000). Values above 10000 (up to 20000) are platform-enabled and set outside this field. */
   timeout?: number;
 }
@@ -71,6 +79,7 @@ export interface SwellWorkflowConfig {
   route?: never;
   model?: never;
   cron?: never;
+  launch?: never;
   /**
    * Run by app actions that name this workflow. Each action starts a run and returns right away;
    * the run gets the action's `modal.fields` values and `$action` (see `SwellActionContext`) in `req.data`, and `req.workflow.trigger` is `"action"`.
